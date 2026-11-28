@@ -1,0 +1,23 @@
+# Секреты и локальные настройки — никогда не коммитить
+.env
+*.env
+secrets.json
+connections.json
+airflow.cfg
+airflow.db
+logs/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Данные
+*.xlsx
+*.csv
+*.docx
+*.sqlite
+data/
