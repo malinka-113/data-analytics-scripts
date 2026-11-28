@@ -91,7 +91,7 @@ pip install pandas python-docx openpyxl
 | Файл | Пайплайн |
 |------|----------|
 | [`etl_currency_clickhouse_dag.py`](airflow-dags/etl_currency_clickhouse_dag.py) | Курсы валют из REST API → JSON → CSV → ClickHouse. Три задачи: extract → transform → load |
-| `telegram_alert_dag.py` | Загрузка витрины с уведомлением о результате в Telegram через бота |
+| [`telegram_alert_dag.py`](airflow-dags/telegram_alert_dag.py) | Тот же ETL с алертом в Telegram при падении задачи: Connections, Variables, `on_failure_callback` |
 
 ### ⚙️ Что отрабатывала
 
@@ -102,7 +102,9 @@ pip install pandas python-docx openpyxl
 - Загрузка в ClickHouse: `CREATE TABLE IF NOT EXISTS`, движок `MergeTree`, партиционирование по месяцам
 - Идемпотентность загрузки: повторный запуск за ту же дату не создаёт дублей
 - Обработка сбоев: `retries`, `retry_delay`, `execution_timeout`
-- Уведомления во внешнюю систему через API Telegram-бота, `trigger_rule` для алерта при падении пайплайна
+- Airflow Connections и Variables: доступы к БД и API, конфигурация вне кода
+- Шаблонизация Jinja (`{{ ds }}`) для загрузки за логическую дату
+- `on_failure_callback` с отправкой алерта в Telegram через `TelegramHook`
 
 ### 🔐 Секреты
 
@@ -111,7 +113,7 @@ pip install pandas python-docx openpyxl
 ```
 EXCHANGERATE_API_KEY   — ключ API курсов валют
 CH_HOST, CH_USER, CH_PASSWORD, CH_DATABASE — подключение к ClickHouse
-TG_BOT_TOKEN, TG_CHAT_ID — Telegram-бот для уведомлений
+Telegram: Connection telegram_default (токен бота) + chat_id в Variable
 ```
 
 ### 🚀 Быстрый старт
@@ -124,6 +126,8 @@ pip install -r airflow-dags/requirements.txt
 **2. Запуск:** поднять Airflow 2.x локально (docker-compose из официальной документации), положить файлы в папку `dags/`, задать переменные окружения, включить DAG в интерфейсе.
 
 Подробности — в [`airflow-dags/README.md`](airflow-dags/README.md).
+
+
 
 
 
