@@ -78,5 +78,53 @@ pip install pandas python-docx openpyxl
 
 ---
 
+## 🗓 3. Оркестрация загрузок: ETL-пайплайны на Apache Airflow
+
+Папка [`airflow-dags/`](airflow-dags/) — учебные ETL-пайплайны, написанные в рамках практикума «Apache Airflow для аналитика» (Stepik). Постановка задач — курса, код решений — мой.
+
+### 📋 Назначение
+
+Отработка оркестрации ETL-процессов: расписания, зависимости между задачами, передача данных между шагами, повторные попытки и уведомления о результате загрузки. Исходные решения делались в Google Colab, здесь приведены к виду для запуска в Airflow: секреты вынесены из кода, загрузки сделаны идемпотентными.
+
+### Что внутри
+
+| Файл | Пайплайн |
+|------|----------|
+| [`etl_currency_clickhouse_dag.py`](airflow-dags/etl_currency_clickhouse_dag.py) | Курсы валют из REST API → JSON → CSV → ClickHouse. Три задачи: extract → transform → load |
+| `telegram_alert_dag.py` | Загрузка витрины с уведомлением о результате в Telegram через бота |
+
+### ⚙️ Что отрабатывала
+
+- Описание DAG на Python: `schedule`, `start_date`, `catchup=False`, `default_args`
+- Зависимости задач и передача данных через XCom
+- `PythonOperator`, передача параметров через `op_args` и `op_kwargs`, работа с контекстом запуска (`ds`)
+- Извлечение данных из REST API, разбор JSON, нормализация в pandas
+- Загрузка в ClickHouse: `CREATE TABLE IF NOT EXISTS`, движок `MergeTree`, партиционирование по месяцам
+- Идемпотентность загрузки: повторный запуск за ту же дату не создаёт дублей
+- Обработка сбоев: `retries`, `retry_delay`, `execution_timeout`
+- Уведомления во внешнюю систему через API Telegram-бота, `trigger_rule` для алерта при падении пайплайна
+
+### 🔐 Секреты
+
+Токены, пароли и адреса серверов в коде не хранятся. Значения читаются из переменных окружения или Airflow Connection:
+
+```
+EXCHANGERATE_API_KEY   — ключ API курсов валют
+CH_HOST, CH_USER, CH_PASSWORD, CH_DATABASE — подключение к ClickHouse
+TG_BOT_TOKEN, TG_CHAT_ID — Telegram-бот для уведомлений
+```
+
+### 🚀 Быстрый старт
+
+**1. Установка зависимостей:**
+```bash
+pip install -r airflow-dags/requirements.txt
+```
+
+**2. Запуск:** поднять Airflow 2.x локально (docker-compose из официальной документации), положить файлы в папку `dags/`, задать переменные окружения, включить DAG в интерфейсе.
+
+Подробности — в [`airflow-dags/README.md`](airflow-dags/README.md).
+
+
 
 
